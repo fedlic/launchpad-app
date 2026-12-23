@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Launchpad フィンガードラム</title>
+<style>
+  :root {
+    --bg: #0b0c10;
+    --panel: #15171e;
+    --panel2: #1c1f28;
+    --line: #2a2e3b;
+    --text: #e7e9ef;
+    --muted: #8b91a2;
+    --accent: #ff8a1f;
+    --ok: #3ddc84;
+    --warn: #ffc542;
+    --err: #ff5d5d;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; min-height: 100vh; color: var(--text);
+    background: radial-gradient(ellipse at 50% -10%, #1d2130 0%, var(--bg) 60%) fixed;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Segoe UI", sans-serif;
+    font-size: 14px;
+  }
+  button, select, input { font: inherit; color: inherit; }
+
+  /* ===== ヘッダー ===== */
+  header.top {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    padding: 14px 24px; border-bottom: 1px solid var(--line);
+    background: linear-gradient(#14161dcc, #0e0f14cc); backdrop-filter: blur(6px);
+    position: sticky; top: 0; z-index: 5;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 34px; height: 34px; border-radius: 8px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 5px;
+    background: #000; box-shadow: 0 0 0 1px #333;
+  }
+  .logo i { border-radius: 2px; }
+  .logo i:nth-child(1) { background: #ff3b3b; } .logo i:nth-child(2) { background: #ff8a1f; } .logo i:nth-child(3) { background: #ffe14a; }
+  .logo i:nth-child(4) { background: #26e07a; } .logo i:nth-child(5) { background: #1fb2ff; } .logo i:nth-child(6) { background: #8d5cff; }
+  .logo i:nth-child(7) { background: #ff4fd8; } .logo i:nth-child(8) { background: #fff; } .logo i:nth-child(9) { background: #ff3b3b; }
+  h1 { font-size: 17px; letter-spacing: .14em; margin: 0; font-weight: 800; }
+  .brand p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+  .status { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; }
+  .chip { display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--line); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #555; box-shadow: 0 0 0 2px #0006; }
+  .dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .dot.warn { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+  .dot.err { background: var(--err); }
+
+  /* ===== レイアウト ===== */
+  main { display: grid; grid-template-columns: 320px 1fr; gap: 22px; padding: 22px 24px; max-width: 1280px; margin: 0 auto; }
+  @media (max-width: 920px) { main { grid-template-columns: 1fr; } .controls { order: 2; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+  .controls h2 { font-size: 11px; letter-spacing: .16em; color: var(--muted); margin: 18px 0 8px; font-weight: 700; }
+  .controls h2:first-child { margin-top: 0; }
+  .kits { display: grid; gap: 8px; }
+  .kit-btn {
+    display: flex; align-items: center; gap: 10px; text-align: left; padding: 10px 12px; border-radius: 10px; cursor: pointer;
+    background: var(--panel2); border: 1px solid var(--line); transition: border-color .15s, background .15s;
+  }
+  .kit-btn:hover { border-color: #444a5c; }
+  .kit-btn .k { width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; font-weight: 800; background: #000; flex: none; }
+  .kit-btn small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+  .kit-btn.active { border-color: var(--accent); background: #2a1f14; box-shadow: 0 0 0 1px var(--accent) inset; }
+  .kit-btn.active .k { background: var(--accent); color: #000; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  input[type=range] { flex: 1; accent-color: var(--accent); }
+  .val { min-width: 42px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+  label.sel { display: grid; grid-template-columns: 40px 1fr; align-items: center; gap: 8px; margin-bottom: 8px; color: var(--muted); font-size: 12px; }
+  select { width: 100%; padding: 7px 8px; border-radius: 8px; background: var(--panel2); border: 1px solid var(--line); }
+  .btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  button.b {
+    padding: 7px 11px; border-radius: 8px; cursor: pointer; background: var(--panel2); border: 1px solid var(--line); font-size: 12.5px;
+  }
+  button.b:hover:not(:disabled) { border-color: #4a5063; background: #23262f; }
+  button.b:disabled { opacity: .4; cursor: not-allowed; }
+  button.b.danger { border-color: #5a2a2a; color: #ffb3b3; }
+  button.b.danger:hover { background: #3a1a1a; }
+  button.toggle { width: 100%; padding: 10px; font-weight: 700; }
+  button.toggle.on { background: var(--accent); color: #111; border-color: var(--accent); }
+  .chk { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; color: var(--muted); font-size: 12px; cursor: pointer; }
+  .chk input { accent-color: var(--accent); margin-top: 2px; }
+  .hint { color: var(--muted); font-size: 12px; line-height: 1.6; margin: 10px 0 0; }
+
+  /* ===== 本体風グリッド ===== */
+  .stage { display: flex; flex-direction: column; align-items: center; gap: 16px; min-width: 0; }
+  .device {
+    width: min(100%, 640px); padding: 18px; border-radius: 22px;
+    background: linear-gradient(160deg, #22252e, #121318);
+    box-shadow: 0 20px 60px #0009, inset 0 1px 0 #ffffff14, 0 0 0 1px #000;
+    position: relative;
+  }
+  .device .kitname {
+    position: absolute; top: -11px; left: 22px; padding: 3px 10px; border-radius: 6px; background: #000; color: var(--accent);
+    font-size: 11px; letter-spacing: .12em; font-weight: 700; border: 1px solid #333;
+  }
+  .grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: clamp(4px, 1vw, 8px); }
+  .grid.assign { outline: 2px dashed var(--accent); outline-offset: 8px; border-radius: 8px; }
+  .pad {
+    --c: 255, 255, 255;
+    position: relative; aspect-ratio: 1; border-radius: 8px; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: none;
+    background: rgba(var(--c), .12);
+    border: 1px solid rgba(var(--c), .38);
+    box-shadow: inset 0 -3px 0 #0007, inset 0 1px 0 #ffffff10;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden;
+    transition: background .22s ease-out, box-shadow .22s ease-out, transform .08s, color .2s;
+    color: rgba(var(--c), 1);
+  }
+  .pad:hover { background: rgba(var(--c), .2); }
+  .pad .lbl { font-size: clamp(8px, 1.45vw, 12.5px); font-weight: 700; text-align: center; line-height: 1.1; padding: 0 3px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #f2f3f7; }
+  .pad .sub { font-size: clamp(7px, 1.1vw, 10px); color: rgba(var(--c), .95); margin-top: 2px; font-variant-numeric: tabular-nums; min-height: 1em; }
+  .pad .note { position: absolute; right: 4px; bottom: 2px; font-size: 8.5px; opacity: .45; color: #fff; font-variant-numeric: tabular-nums; }
+  .pad .key { position: absolute; left: 4px; bottom: 2px; font-size: 8.5px; opacity: .45; color: #fff; }
+  .pad.user::before { content: "♪"; position: absolute; top: 2px; left: 5px; font-size: 10px; color: #fff; }
+  .pad.hit {
+    background: rgba(var(--c), .95); transform: scale(.96);
+    box-shadow: 0 0 16px rgba(var(--c), .85), 0 0 42px rgba(var(--c), .4), inset 0 0 12px #fff8;
+    transition: none;
+  }
+  .pad.hit .lbl, .pad.hit .sub, .pad.hit .note, .pad.hit .key, .pad.hit.user::before { color: #000; opacity: .85; }
+  .pad.selected { outline: 2px solid #fff; outline-offset: 1px; }
+  .pad.dragover { outline: 2px dashed var(--accent); outline-offset: 1px; background: rgba(255, 138, 31, .35); }
+
+  .info { width: min(100%, 640px); }
+  .info h3 { margin: 0 0 10px; font-size: 11px; letter-spacing: .16em; color: var(--muted); }
+  .info dl { display: grid; grid-template-columns: 110px 1fr; gap: 6px 12px; margin: 0; }
+  .info dt { color: var(--muted); }
+  .info dd { margin: 0; font-weight: 600; word-break: break-all; }
+  .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
+
+  footer { max-width: 1280px; margin: 0 auto; padding: 0 24px 40px; color: var(--muted); font-size: 12px; line-height: 1.7; }
+  footer .panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  footer h4 { margin: 0 0 6px; color: var(--text); font-size: 12px; }
+  kbd { background: #000; border: 1px solid #3a3f4d; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font-size: 11px; color: var(--text); }
+
+  /* ===== 通知 ===== */
+  #toasts { position: fixed; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 50; max-width: min(420px, calc(100vw - 32px)); }
+  .toast { padding: 10px 14px; border-radius: 10px; background: #1f2330; border: 1px solid var(--line); box-shadow: 0 8px 30px #0008; font-size: 13px; animation: tin .2s ease-out; }
+  .toast.ok { border-color: #2c6b48; } .toast.warn { border-color: #7a6022; } .toast.err { border-color: #7a2b2b; color: #ffc9c9; }
+  @keyframes tin { from { transform: translateY(8px); opacity: 0; } }
+
+  /* ===== 開始オーバーレイ（オーディオ有効化） ===== */
+  #overlay { position: fixed; inset: 0; background: #05060acc; backdrop-filter: blur(4px); display: grid; place-items: center; z-index: 40; }
+  #overlay.hidden { display: none; }
+  #overlay .card { text-align: center; padding: 30px 34px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); max-width: 420px; }
+  #overlay button { margin-top: 16px; padding: 12px 26px; border-radius: 12px; border: 0; background: var(--accent); color: #111; font-weight: 800; font-size: 15px; cursor: pointer; }
+  #overlay p { color: var(--muted); line-height: 1.7; margin: 8px 0 0; font-size: 13px; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <div class="logo"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div>
+      <h1>LAUNCHPAD FINGER DRUM</h1>
+      <p>Launchpad × Web MIDI フィンガードラム</p>
+    </div>
+  </div>
+  <div class="status">
+    <span class="chip"><span id="midiDot" class="dot"></span><span id="midiStatus">MIDI 初期化中…</span></span>
+    <span class="chip"><span id="audioDot" class="dot"></span><span id="audioStatus">オーディオ停止中</span></span>
+    <span class="chip">キット: <b id="kitStatus">—</b></span>
+  </div>
+</header>
+
+<main>
+  <!-- ===== 操作パネル ===== -->
+  <section class="panel controls">
+    <h2>キット</h2>
+    <div class="kits" id="kitButtons"></div>
+
+    <h2>マスター音量</h2>
+    <div class="row"><input type="range" id="vol" min="0" max="100" value="80"><span class="val" id="volVal">80%</span></div>
+
+    <h2>MIDI デバイス</h2>
+    <label class="sel">入力 <select id="inSel"></select></label>
+    <label class="sel">出力 <select id="outSel"></select></label>
+    <div class="btns">
+      <button class="b" id="btnRescan" title="デバイスを再検出">再スキャン</button>
+      <button class="b" id="btnProg" title="Launchpad をプログラマーモード（11〜88 配置）に切替">プログラマーモード</button>
+      <button class="b" id="btnLedOff">LED 全消灯</button>
+    </div>
+    <label class="chk"><input type="checkbox" id="chkGuide"> 待機中もパッドを薄く点灯（配置ガイド）</label>
+
+    <h2>サウンド割当</h2>
+    <button class="b toggle" id="btnAssign">割当モード：OFF</button>
+    <div class="btns">
+      <button class="b" id="btnPick">選択パッドにファイル…</button>
+      <button class="b" id="btnResetPad">選択パッドを内蔵音に戻す</button>
+      <button class="b danger" id="btnResetAll">全リセット</button>
+    </div>
+    <p class="hint">音声ファイル（wav / mp3 / ogg / m4a / flac など）をパッドへ<b>ドラッグ＆ドロップ</b>すると割当できます（複数ファイルは隣のパッドへ順に割当）。割当モード中はパッドをクリックするとファイル選択が開きます。割当はブラウザ内（IndexedDB）に保存され、次回も自動で復元されます。</p>
+  </section>
+
+  <!-- ===== グリッド ===== -->
+  <section class="stage">
+    <div class="device">
+      <span class="kitname" id="kitTag">KIT</span>
+      <div id="grid" class="grid" aria-label="8×8 パッド"></div>
+    </div>
+    <div class="panel info">
+      <h3>選択中のパッド</h3>
+      <dl id="padInfo"></dl>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="panel">
+    <div>
+      <h4>キーボード演奏</h4>
+      下から 1〜4 段目をキーボードで叩けます。<br>
+      1段目 <kbd>Z</kbd>〜<kbd>,</kbd>　2段目 <kbd>A</kbd>〜<kbd>K</kbd><br>
+      3段目 <kbd>Q</kbd>〜<kbd>I</kbd>　4段目 <kbd>1</kbd>〜<kbd>8</kbd><br>
+      <kbd>Shift</kbd> 併用で強打、<kbd>Alt</kbd> 併用で弱打。<kbd>Esc</kbd> で割当モード解除。
+    </div>
+    <div>
+      <h4>Launchpad について</h4>
+      Launchpad X / Mini MK3 / Pro MK3 はプログラマーモード、MK2 はセッション配置（ノート 11〜88）で動作します。
+      Chrome で「MIDI デバイスの完全な制御（SysEx）」の許可を求められたら<b>許可</b>するとモードを自動で切り替えます。
+      許可しない場合は本体の設定で Programmer モードにしてください。
+    </div>
+    <div>
+      <h4>ヒント</h4>
+      画面パッドは <kbd>Shift</kbd>+クリックで強打。オープンハットはクローズ/ペダルハットでチョークされます。
+      音が出ない場合は一度画面をクリックしてオーディオを有効化してください。
+    </div>
+  </div>
+</footer>
+
+<div id="overlay">
+  <div class="card">
+    <h2 style="margin:0">🥁 演奏をはじめる</h2>
+    <p>ブラウザの自動再生制限のため、最初に一度クリックしてオーディオを有効にしてください。<br>Launchpad は自動で検出されます。</p>
+    <button id="btnStart">▶ オーディオを有効化</button>
+  </div>
+</div>
+<div id="toasts"></div>
+<input type="file" id="fileInput" accept="audio/*,.wav,.mp3,.ogg,.oga,.m4a,.aac,.flac,.aif,.aiff,.opus,.webm" multiple hidden>
+
+<script>
+'use strict';
+
+/* =====================================================================
+ * 1. 基本定数・グリッド定義
+ *    note = row*10 + col + 11（row 0 = 最下段, col 0 = 左端）
+ *    パッド index = row*8 + col（0〜63）
+ * ===================================================================== */
+const padNote = (i) => Math.floor(i / 8) * 10 + (i % 8) + 11;
+const noteToPad = (n) => {
+  const r = Math.floor(n / 10) - 1, c = (n % 10) - 1;
+  return (r >= 0 && r < 8 && c >= 0 && c < 8) ? r * 8 + c : -1;
+};
+const AFTERGLOW_MS = 90; // 押してから最低これだけは点灯させる（アフターグロー）
+
+/* Launchpad MK2 パレットの近似（ベロシティ = カラーコード）。
+ * 各色相は b-1 = 明るい/淡い, b = 標準, b+1 = 暗い, b+2 = とても暗い の並び */
+const PALETTE = {
+  1: '#1c1c1c', 2: '#7c7c7c', 3: '#fcfcfc',
+  4: '#ff4c4c', 5: '#ff0000', 8: '#ffbd6c', 9: '#ff5400', 12: '#ffff4c', 13: '#ffff00',
+  16: '#88ff4c', 17: '#54ff00', 20: '#4cff4c', 21: '#00ff00', 28: '#4cff88', 29: '#00ff55',
+  32: '#4cffb7', 33: '#00ff99', 36: '#4cc3ff', 37: '#00a9ff', 40: '#4c88ff', 41: '#2f6bff',
+  44: '#4c4cff', 45: '#3b45ff', 48: '#874cff', 49: '#6a2bff', 52: '#ff4cff', 53: '#ff00ff',
+  56: '#ff4c87', 57: '#ff0054',
+};
+const hexRgb = (h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16)).join(',');
+const USER_COLOR = 3; // ユーザー音源のパッドは白
+const dimIdx = (b) => (b === 3 ? 1 : b + 2);                     // 待機ガイド用（薄く）
+const hotIdx = (b, vel) => (vel >= 110 && b !== 3 ? b - 1 : b); // 強打は少し明るい色
+
+/* ---- 役割マップ（全キット共通）。キットごとに音色パラメータだけが変わる ---- */
+const ROLE_INFO = {
+  kick:    { label: 'Kick',    group: 'kick' },
+  kick2:   { label: 'Kick 2',  group: 'kick' },
+  boom:    { label: 'Boom',    group: 'kick' },
+  snare:   { label: 'Snare',   group: 'snare' },
+  snare2:  { label: 'Snare 2', group: 'snare' },
+  rim:     { label: 'Rim',     group: 'snare' },
+  clap:    { label: 'Clap',    group: 'clap' },
+  chat:    { label: 'C-Hat',   group: 'hat', chokes: 'hat' },
+  phat:    { label: 'P-Hat',   group: 'hat', chokes: 'hat' },
+  ohat:    { label: 'O-Hat',   group: 'hat', chokeGroup: 'hat' },
+  tomLo:   { label: 'Tom L',   group: 'tom' },
+  tomMid:  { label: 'Tom M',   group: 'tom' },
+  tomHi:   { label: 'Tom H',   group: 'tom' },
+  crash:   { label: 'Crash',   group: 'cym' },
+  ride:    { label: 'Ride',    group: 'cym' },
+  rideBell:{ label: 'R-Bell',  group: 'cym' },
+  shaker:  { label: 'Shaker',  group: 'perc' },
+  tamb:    { label: 'Tamb',    group: 'perc' },
+  cowbell: { label: 'Cowbell', group: 'perc' },
+  clave:   { label: 'Clave',   group: 'perc' },
+  congaHi: { label: 'Conga H', group: 'perc' },
+  congaLo: { label: 'Conga L', group: 'perc' },
+  bell:    { label: 'Bell',    group: 'mel' },
+  zap:     { label: 'Zap',     group: 'fx' },
+  sweep:   { label: 'Sweep',   group: 'fx' },
+  blip:    { label: 'Blip',    group: 'fx' },
+};
+
+/* ---- 64パッド配置（下段→上段）。[役割, 半音オフセット]
+ *  1-2段目：主要ドラム（左右対称で両手で叩きやすく）
+ *  3段目：タム、4段目：シンバル類、5-6段目：パーカッション、7段目：ベル音階、8段目：効果音 */
+const LAYOUT = [
+  [['kick', 0], ['kick2', 0], ['snare', 0], ['clap', 0], ['clap', 0], ['snare', 0], ['kick2', 0], ['kick', 0]],
+  [['chat', 0], ['phat', 0], ['ohat', 0], ['rim', 0], ['snare2', 0], ['ohat', 0], ['phat', 0], ['chat', 0]],
+  [['tomLo', -3], ['tomLo', 0], ['tomMid', -2], ['tomMid', 0], ['tomMid', 3], ['tomHi', 0], ['tomHi', 3], ['tomHi', 5]],
+  [['crash', -2], ['crash', 0], ['crash', 5], ['ride', 0], ['ride', 3], ['rideBell', 0], ['tamb', 0], ['shaker', 0]],
+  [['congaLo', 0], ['congaLo', 3], ['congaHi', 0], ['congaHi', 3], ['cowbell', 0], ['cowbell', 5], ['clave', 0], ['clave', 4]],
+  [['shaker', 5], ['tamb', 5], ['rim', 3], ['rim', 7], ['clap', 4], ['clap', -4], ['snare2', 5], ['snare2', -5]],
+  [['bell', 0], ['bell', 2], ['bell', 4], ['bell', 7], ['bell', 9], ['bell', 12], ['bell', 14], ['bell', 16]],
+  [['zap', 0], ['zap', 7], ['sweep', 0], ['sweep', 12], ['blip', 0], ['blip', 7], ['boom', 0], ['boom', -5]],
+];
+const PADS = LAYOUT.flatMap((row, r) => row.map(([role, semi], c) => ({ index: r * 8 + c, note: r * 10 + c + 11, role, semi })));
+
+/* キーボード割当（物理キー位置 e.code で判定。下から4段） */
+const KEY_ROWS = [
+  ['KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma'],
+  ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK'],
+  ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI'],
+  ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8'],
+];
+const KEYMAP = new Map();
+const PAD_KEY_LABEL = new Array(64).fill('');
+KEY_ROWS.forEach((row, r) => row.forEach((code, c) => {
+  KEYMAP.set(code, r * 8 + c);
+  PAD_KEY_LABEL[r * 8 + c] = code === 'Comma' ? ',' : code.replace(/^Key|^Digit/, '');
+}));
+
+/* =====================================================================
+ * 2. キット定義（役割 → 音源エンジン + パラメータ）
+ *    e: 'kick' | 'snare' | 'clap' | 'metal' | 'noise' | 'tone' | 'fm'
+ *    lvl: 出力レベル、その他はエンジン固有
+ * ===================================================================== */
+const tomA = (f, decay) => ({ e: 'tone', f, type: 'sine', bend: 1.45, pd: 0.09, decay, partials: [[1, 1], [1.52, 0.25, 0.5]], noise: 0.2, nf: 700, nd: 0.04, lvl: 1 });
+const tomB = (f, decay) => ({ e: 'tone', f, type: 'sine', bend: 1.35, pd: 0.12, decay, noise: 0.04, nf: 600, nd: 0.02, lvl: 0.95 });
+const tomC = (f, decay) => ({ e: 'fm', f, ratio: 1, index: 2.2, mdecay: 0.1, bend: 1.7, pd: 0.07, decay, lvl: 0.9 });
+const hatC = (decay, mdecay, lvl) => ({ e: 'fm', f: 1650, ratio: 3.41, index: 14, ratio2: 2.17, index2: 6, mdecay, decay, hp: 6000, lvl });
+
+const KITS = {
+  A: {
+    id: 'A', name: 'アコースティック', desc: '生ドラム寄りの物理モデル風シンセ', reverb: 0.18,
+    colors: { kick: 5, snare: 9, clap: 13, hat: 37, tom: 21, cym: 45, perc: 17, mel: 53, fx: 57 },
+    labels: { bell: 'Glock', blip: 'Block', sweep: 'Swell', boom: 'Taiko' },
+    roles: {
+      kick:   { e: 'kick', f0: 140, f1: 55, pd: 0.05, decay: 0.42, click: 0.25, clickF: 2500, drive: 1.2, lvl: 1 },
+      kick2:  { e: 'kick', f0: 110, f1: 46, pd: 0.07, decay: 0.55, click: 0.12, clickF: 1500, lvl: 1 },
+      boom:   { e: 'kick', f0: 95, f1: 40, pd: 0.12, decay: 1.3, click: 0.15, clickF: 800, drive: 1.6, lvl: 0.9 },
+      snare:  { e: 'snare', f: 185, f2: 330, type: 'triangle', tl: 0.55, td: 0.11, nType: 'highpass', nf: 1800, nl: 0.75, nd: 0.22, nlp: 9000, lvl: 0.9 },
+      snare2: { e: 'snare', f: 230, type: 'triangle', tl: 0.35, td: 0.07, nType: 'bandpass', nf: 4500, nq: 0.7, nl: 0.6, nd: 0.14, lvl: 0.75 },
+      rim:    { e: 'tone', f: 820, type: 'triangle', partials: [[1, 1], [2.27, 0.5, 0.6]], decay: 0.045, noise: 0.4, nf: 4000, nq: 2, nd: 0.015, lvl: 0.6 },
+      clap:   { e: 'clap', f: 1300, q: 1.1, n: 3, sp: 0.011, decay: 0.16, lvl: 1.6 },
+      chat:   { e: 'metal', base: 1.35, bp: 10500, bq: 0.6, hp: 7500, decay: 0.055, noise: 0.5, lvl: 0.65 },
+      phat:   { e: 'metal', base: 1.3, bp: 9000, bq: 0.8, hp: 6000, decay: 0.03, noise: 0.3, lvl: 0.45 },
+      ohat:   { e: 'metal', base: 1.35, bp: 10000, bq: 0.6, hp: 7000, decay: 0.5, noise: 0.5, lvl: 0.55 },
+      tomLo: tomA(98, 0.55), tomMid: tomA(135, 0.45), tomHi: tomA(180, 0.38),
+      crash:  { e: 'metal', base: 1.15, bp: 7500, bq: 0.4, hp: 3500, decay: 1.9, noise: 0.9, a: 0.002, lvl: 0.5 },
+      ride:   { e: 'metal', base: 2.05, bp: 8500, bq: 0.9, hp: 5000, decay: 1.4, noise: 0.15, lvl: 0.4 },
+      rideBell: { e: 'tone', f: 610, partials: [[1, 1], [2.43, 0.5, 0.7], [3.98, 0.3, 0.5], [5.42, 0.2, 0.4]], decay: 1.1, lvl: 0.35 },
+      shaker: { e: 'noise', ft: 'bandpass', f: 6500, q: 1.2, a: 0.025, decay: 0.08, hp: 3000, lvl: 1.1 },
+      tamb:   { e: 'metal', base: 2.6, bp: 9500, bq: 1, hp: 6500, decay: 0.2, noise: 0.6, a: 0.004, lvl: 0.5 },
+      cowbell:{ e: 'tone', type: 'square', f: 560, partials: [[1, 1], [1.5, 0.7]], decay: 0.28, bp: 1800, bq: 1.5, lvl: 0.7 },
+      clave:  { e: 'tone', f: 2300, partials: [[1, 1], [1.6, 0.2, 0.6]], decay: 0.06, lvl: 0.6 },
+      congaHi:{ e: 'tone', f: 340, bend: 1.12, pd: 0.025, decay: 0.24, partials: [[1, 1], [2.05, 0.12, 0.4]], noise: 0.15, nf: 1500, nd: 0.015, lvl: 0.9 },
+      congaLo:{ e: 'tone', f: 230, bend: 1.12, pd: 0.025, decay: 0.3, partials: [[1, 1], [2.05, 0.12, 0.4]], noise: 0.15, nf: 1200, nd: 0.015, lvl: 0.9 },
+      bell:   { e: 'tone', f: 523.25, partials: [[1, 1], [2, 0.35, 0.6], [3, 0.18, 0.4], [4.2, 0.08, 0.3]], decay: 1.2, a: 0.002, lvl: 0.4 },
+      zap:    { e: 'tone', type: 'triangle', f: 300, bend: 5, pd: 0.18, decay: 0.25, lvl: 0.5 },
+      sweep:  { e: 'noise', ft: 'bandpass', f: 400, f2: 6000, st: 0.45, q: 3, a: 0.4, decay: 0.15, lvl: 1.4 },
+      blip:   { e: 'tone', f: 1100, partials: [[1, 1], [2.7, 0.3, 0.5]], decay: 0.07, noise: 0.15, nf: 3000, nd: 0.01, lvl: 0.55 },
+    },
+  },
+  B: {
+    id: 'B', name: 'TR系エレクトロ', desc: '808/909風のアナログ・リズムマシン', reverb: 0.08,
+    colors: { kick: 57, snare: 53, clap: 13, hat: 33, tom: 49, cym: 41, perc: 9, mel: 37, fx: 21 },
+    labels: { kick: '808 BD', kick2: '909 BD', snare: '808 SD', snare2: '909 SD', boom: '808 Sub', bell: 'Synth', zap: 'Laser' },
+    roles: {
+      kick:   { e: 'kick', f0: 130, f1: 47, pd: 0.07, decay: 1.3, drive: 1.5, click: 0.08, clickF: 4000, lvl: 1 },
+      kick2:  { e: 'kick', f0: 320, f1: 52, pd: 0.035, decay: 0.45, drive: 2.5, click: 0.35, clickF: 5000, lvl: 0.9 },
+      boom:   { e: 'kick', f0: 70, f1: 36, pd: 0.15, decay: 2.0, drive: 3, lvl: 0.85 },
+      snare:  { e: 'snare', type: 'sine', f: 185, f2: 330, bend: 1.1, tl: 0.6, td: 0.12, nType: 'highpass', nf: 1800, nl: 0.55, nd: 0.17, lvl: 0.9 },
+      snare2: { e: 'snare', type: 'triangle', f: 210, bend: 1.6, tl: 0.5, td: 0.09, nType: 'bandpass', nf: 6000, nq: 0.6, nl: 0.8, nd: 0.24, lvl: 0.8 },
+      rim:    { e: 'tone', f: 480, partials: [[1, 0.8], [3.5, 1]], decay: 0.03, lvl: 0.6 },
+      clap:   { e: 'clap', f: 1100, q: 1.4, n: 4, sp: 0.009, decay: 0.28, lvl: 1.7 },
+      chat:   { e: 'metal', base: 1, bp: 10000, bq: 1, hp: 7500, decay: 0.045, lvl: 0.65 },
+      phat:   { e: 'metal', base: 1.04, bp: 9000, bq: 1, hp: 7000, decay: 0.025, lvl: 0.5 },
+      ohat:   { e: 'metal', base: 1, bp: 10000, bq: 1, hp: 7500, decay: 0.42, lvl: 0.55 },
+      tomLo: tomB(85, 0.55), tomMid: tomB(120, 0.48), tomHi: tomB(165, 0.4),
+      crash:  { e: 'metal', base: 1.18, bp: 7000, bq: 0.5, hp: 4500, decay: 1.5, noise: 0.25, lvl: 0.5 },
+      ride:   { e: 'metal', base: 1.65, bp: 9000, bq: 1.2, hp: 6000, decay: 1.0, lvl: 0.45 },
+      rideBell: { e: 'tone', type: 'square', f: 780, partials: [[1, 1], [1.48, 0.8]], bp: 3000, bq: 1.5, decay: 0.5, lvl: 0.4 },
+      shaker: { e: 'noise', ft: 'highpass', f: 7000, q: 0.7, a: 0.015, decay: 0.06, lvl: 0.7 },
+      tamb:   { e: 'metal', base: 2.2, bp: 11000, bq: 1, hp: 8000, decay: 0.15, lvl: 0.55 },
+      cowbell:{ e: 'tone', type: 'square', f: 540, partials: [[1, 1], [1.4815, 1]], bp: 1400, bq: 1, decay: 0.35, lvl: 0.6 },
+      clave:  { e: 'tone', f: 2500, decay: 0.045, lvl: 0.6 },
+      congaHi:{ e: 'tone', f: 370, bend: 1.08, pd: 0.02, decay: 0.2, lvl: 0.8 },
+      congaLo:{ e: 'tone', f: 250, bend: 1.08, pd: 0.02, decay: 0.26, lvl: 0.8 },
+      bell:   { e: 'tone', type: 'square', f: 523.25, partials: [[1, 1], [2, 0.2, 0.5]], lp: 2500, decay: 0.35, lvl: 0.4 },
+      zap:    { e: 'tone', type: 'square', f: 220, bend: 6, pd: 0.12, decay: 0.2, lp: 4000, lvl: 0.4 },
+      sweep:  { e: 'noise', ft: 'bandpass', f: 8000, f2: 300, st: 0.5, q: 4, a: 0.005, decay: 0.55, lvl: 1.6 },
+      blip:   { e: 'tone', type: 'square', f: 1047, decay: 0.07, lp: 5000, lvl: 0.35 },
+    },
+  },
+  C: {
+    id: 'C', name: 'FM系', desc: 'FM-1風・キャリア+モジュレータのFM合成', reverb: 0.12,
+    colors: { kick: 45, snare: 41, clap: 49, hat: 37, tom: 29, cym: 53, perc: 13, mel: 21, fx: 9 },
+    labels: { kick: 'FM Kick', kick2: 'FM Kick2', bell: 'DX Bell', zap: 'FM Zap', sweep: 'Riser', boom: 'FM Sub', ride: 'FM Ride' },
+    roles: {
+      kick:   { e: 'fm', f: 52, ratio: 1, index: 3, mdecay: 0.04, bend: 4, pd: 0.045, decay: 0.6, lvl: 1 },
+      kick2:  { e: 'fm', f: 62, ratio: 1.5, index: 6, mdecay: 0.025, bend: 3, pd: 0.03, decay: 0.38, lvl: 0.95 },
+      boom:   { e: 'fm', f: 40, ratio: 0.5, index: 4, mdecay: 0.3, bend: 3, pd: 0.1, decay: 1.6, lvl: 0.9 },
+      snare:  { e: 'fm', f: 210, ratio: 2.37, index: 6, mdecay: 0.08, bend: 1.4, pd: 0.02, decay: 0.16, noise: 0.55, nhp: 1800, nd: 0.18, lvl: 0.8 },
+      snare2: { e: 'fm', f: 330, ratio: 3.17, index: 9, mdecay: 0.06, decay: 0.12, noise: 0.45, nhp: 3000, nd: 0.14, lvl: 0.7 },
+      rim:    { e: 'fm', f: 950, ratio: 3.5, index: 3, mdecay: 0.02, decay: 0.04, lvl: 0.55 },
+      clap:   { e: 'clap', f: 1600, q: 4, n: 3, sp: 0.012, decay: 0.2, lvl: 2.2 },
+      chat: hatC(0.05, 0.05, 0.5), phat: hatC(0.03, 0.03, 0.4), ohat: hatC(0.45, 0.4, 0.45),
+      tomLo: tomC(110, 0.45), tomMid: tomC(150, 0.4), tomHi: tomC(200, 0.35),
+      crash:  { e: 'fm', f: 380, ratio: 3.73, index: 25, ratio2: 1.57, index2: 12, mdecay: 1.4, decay: 1.9, hp: 2500, noise: 0.25, nhp: 5000, nd: 1.2, lvl: 0.4 },
+      ride:   { e: 'fm', f: 690, ratio: 2.76, index: 7, mdecay: 0.9, decay: 1.3, hp: 1500, lvl: 0.35 },
+      rideBell: { e: 'fm', f: 900, ratio: 3.5, index: 3, mdecay: 0.6, decay: 1.0, lvl: 0.35 },
+      shaker: { e: 'fm', f: 4000, ratio: 1.71, index: 40, mdecay: 0.08, decay: 0.07, a: 0.02, hp: 5000, lvl: 0.45 },
+      tamb:   { e: 'fm', f: 2600, ratio: 1.83, index: 18, ratio2: 2.71, index2: 8, mdecay: 0.15, decay: 0.17, hp: 5000, lvl: 0.4 },
+      cowbell:{ e: 'fm', f: 560, ratio: 1.48, index: 1.8, mdecay: 0.15, decay: 0.3, lvl: 0.5 },
+      clave:  { e: 'fm', f: 1900, ratio: 2.01, index: 1, mdecay: 0.03, decay: 0.05, lvl: 0.55 },
+      congaHi:{ e: 'fm', f: 310, ratio: 1, index: 1.5, mdecay: 0.04, bend: 1.25, pd: 0.02, decay: 0.22, lvl: 0.8 },
+      congaLo:{ e: 'fm', f: 215, ratio: 1, index: 1.5, mdecay: 0.04, bend: 1.25, pd: 0.02, decay: 0.28, lvl: 0.8 },
+      bell:   { e: 'fm', f: 523.25, ratio: 3.5, index: 4, mdecay: 1.0, decay: 1.8, lvl: 0.4 },
+      zap:    { e: 'fm', f: 300, ratio: 2.5, index: 10, mdecay: 0.2, bend: 6, pd: 0.15, decay: 0.25, lvl: 0.35 },
+      sweep:  { e: 'fm', f: 180, ratio: 7.1, index: 12, mdecay: 0.6, bend: 0.25, pd: 0.5, a: 0.35, decay: 0.2, lvl: 0.35 },
+      blip:   { e: 'fm', f: 1400, ratio: 2, index: 2, mdecay: 0.03, decay: 0.07, lvl: 0.4 },
+    },
+  },
+};
+
+/* =====================================================================
+ * 3. オーディオ基盤
+ *    voice → bus → master → limiter → destination
+ *                 └→ reverbSend → convolver → master
+ * ===================================================================== */
+let actx = null, master, bus, revSend, noiseBuf;
+const chokeSets = new Map(); // チョークグループ → 発音中の出力ゲート
+
+function initAudio() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) { toast('このブラウザは Web Audio API に対応していません。', 'err'); return; }
+  actx = new AC({ latencyHint: 'interactive' });
+
+  const limiter = actx.createDynamicsCompressor(); // 同時発音時のクリップ防止
+  limiter.threshold.value = -4; limiter.knee.value = 2; limiter.ratio.value = 16;
+  limiter.attack.value = 0.001; limiter.release.value = 0.12;
+  limiter.connect(actx.destination);
+
+  master = actx.createGain(); master.connect(limiter);
+  bus = actx.createGain(); bus.connect(master);
+
+  // 簡易ルームリバーブ（生成インパルス）
+  const conv = actx.createConvolver();
+  conv.buffer = makeImpulse(1.5, 3.2);
+  revSend = actx.createGain(); revSend.gain.value = 0;
+  bus.connect(revSend); revSend.connect(conv); conv.connect(master);
+
+  // ホワイトノイズを1度だけ生成して使い回す
+  noiseBuf = actx.createBuffer(1, actx.sampleRate * 2, actx.sampleRate);
+  const d = noiseBuf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+
+  actx.onstatechange = updateAudioStatus;
+  updateAudioStatus();
+}
+
+function makeImpulse(sec, decay) {
+  const len = Math.floor(actx.sampleRate * sec);
+  const buf = actx.createBuffer(2, len, actx.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = buf.getChannelData(ch);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+  }
+  return buf;
+}
+
+/** ユーザー操作時に AudioContext を再開 */
+function unlockAudio() {
+  if (actx && actx.state !== 'running') actx.resume().catch((e) => console.warn(e));
+}
+
+function updateAudioStatus() {
+  const dot = $('#audioDot'), st = $('#audioStatus');
+  if (!actx) { dot.className = 'dot err'; st.textContent = 'オーディオ非対応'; return; }
+  if (actx.state === 'running') {
+    const lat = ((actx.baseLatency || 0) + (actx.outputLatency || 0)) * 1000;
+    dot.className = 'dot ok';
+    st.textContent = `オーディオ動作中${lat ? `（約 ${lat.toFixed(0)} ms）` : ''}`;
+    $('#overlay').classList.add('hidden');
+  } else {
+    dot.className = 'dot warn';
+    st.textContent = 'オーディオ停止中（クリックで開始）';
+  }
+}
+
+/* ---- ノード生成ヘルパ ---- */
+const clampF = (f) => Math.max(20, Math.min(f, actx.sampleRate * 0.45));
+function mkOsc(type, f, t) { const o = actx.createOscillator(); o.type = type; o.frequency.setValueAtTime(clampF(f), t); return o; }
+function mkGain(v = 1) { const g = actx.createGain(); g.gain.value = v; return g; }
+function mkFilter(type, f, q = 0.7) { const b = actx.createBiquadFilter(); b.type = type; b.frequency.value = clampF(f); b.Q.value = q; return b; }
+function mkNoise() { const s = actx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; return s; }
+/** アタック→指数減衰のエンベロープ */
+function env(param, t, peak, a, d) {
+  const at = Math.max(a || 0, 0.0015);
+  param.setValueAtTime(0.0001, t);
+  param.linearRampToValueAtTime(Math.max(peak, 0.0002), t + at);
+  param.exponentialRampToValueAtTime(0.0001, t + at + d);
+}
+const shaperCache = new Map();
+function mkShaper(k) {
+  if (!shaperCache.has(k)) {
+    const n = 2048, c = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1; c[i] = Math.tanh(k * x) / Math.tanh(k); }
+    shaperCache.set(k, c);
+  }
+  const ws = actx.createWaveShaper(); ws.curve = shaperCache.get(k); return ws;
+}
+const HAT_FREQS = [205.3, 304.4, 369.6, 522.7, 540, 800]; // 808系メタリック発振器の周波数比
+
+/* =====================================================================
+ * 4. 音源エンジン
+ *    (P: パラメータ, p: ピッチ倍率, t: 開始時刻, out: 出力ノード) → { srcs, dur }
+ * ===================================================================== */
+const ENGINES = {
+  /** キック：サイン波のピッチエンベロープ＋クリック＋サチュレーション */
+  kick(P, p, t, out) {
+    const o = mkOsc('sine', P.f0 * p, t);
+    o.frequency.exponentialRampToValueAtTime(P.f1 * p, t + P.pd);
+    const g = mkGain(0); env(g.gain, t, 1, 0.001, P.decay);
+    if (P.drive) { const ws = mkShaper(P.drive); o.connect(ws).connect(g); } else o.connect(g);
+    g.connect(out);
+    const srcs = [o];
+    if (P.click) {
+      const n = mkNoise(), f = mkFilter('highpass', P.clickF || 3000), ng = mkGain(0);
+      env(ng.gain, t, P.click, 0.0005, 0.02);
+      n.connect(f).connect(ng).connect(out); srcs.push(n);
+    }
+    return { srcs, dur: P.decay };
+  },
+
+  /** スネア：胴鳴り（1〜2音）＋スナッピー（フィルタードノイズ） */
+  snare(P, p, t, out) {
+    const srcs = [];
+    [P.f, P.f2].filter(Boolean).forEach((f, i) => {
+      const o = mkOsc(P.type || 'triangle', f * p * (P.bend || 1.2), t);
+      o.frequency.exponentialRampToValueAtTime(clampF(f * p), t + 0.03);
+      const g = mkGain(0); env(g.gain, t, P.tl * (i ? 0.6 : 1), 0.001, P.td);
+      o.connect(g).connect(out); srcs.push(o);
+    });
+    const n = mkNoise(), f = mkFilter(P.nType || 'highpass', P.nf * p, P.nq || 0.8), g = mkGain(0);
+    env(g.gain, t, P.nl, 0.001, P.nd);
+    n.connect(f);
+    let last = f;
+    if (P.nlp) { const l = mkFilter('lowpass', P.nlp); f.connect(l); last = l; }
+    last.connect(g).connect(out); srcs.push(n);
+    return { srcs, dur: Math.max(P.td, P.nd) };
+  },
+
+  /** クラップ：バンドパスノイズを短い間隔で数回叩く */
+  clap(P, p, t, out) {
+    const n = mkNoise(), f = mkFilter('bandpass', P.f * p, P.q), g = mkGain(0);
+    const sp = P.sp || 0.01, k = P.n || 3, gp = g.gain;
+    gp.setValueAtTime(0.0001, t);
+    for (let i = 0; i < k; i++) {
+      const ti = t + i * sp;
+      gp.setValueAtTime(1, ti);
+      gp.exponentialRampToValueAtTime(0.15, ti + sp * 0.9);
+    }
+    const tl = t + k * sp;
+    gp.setValueAtTime(0.9, tl);
+    gp.exponentialRampToValueAtTime(0.0001, tl + P.decay);
+    n.connect(f).connect(g).connect(out);
+    return { srcs: [n], dur: k * sp + P.decay };
+  },
+
+  /** メタリック：矩形波6本（808ハット方式）＋ノイズ → BPF → HPF */
+  metal(P, p, t, out) {
+    const freqs = P.freqs || HAT_FREQS;
+    const mix = mkGain(1.5 / freqs.length);
+    const srcs = freqs.map((f) => { const o = mkOsc(P.wave || 'square', f * (P.base || 1) * p, t); o.connect(mix); return o; });
+    const bp = mkFilter('bandpass', P.bp || 10000, P.bq || 0.8), hp = mkFilter('highpass', P.hp || 7000), g = mkGain(0);
+    env(g.gain, t, 1, P.a || 0.001, P.decay);
+    mix.connect(bp).connect(hp).connect(g).connect(out);
+    if (P.noise) { const n = mkNoise(), ng = mkGain(P.noise); n.connect(ng).connect(hp); srcs.push(n); }
+    return { srcs, dur: (P.a || 0) + P.decay };
+  },
+
+  /** ノイズ：フィルタードノイズ（スイープ可） */
+  noise(P, p, t, out) {
+    const n = mkNoise(), f = mkFilter(P.ft || 'bandpass', P.f * p, P.q || 1), g = mkGain(0);
+    if (P.f2) {
+      f.frequency.setValueAtTime(clampF(P.f * p), t);
+      f.frequency.exponentialRampToValueAtTime(clampF(P.f2 * p), t + (P.st || (P.a || 0) + P.decay));
+    }
+    env(g.gain, t, 1, P.a || 0.001, P.decay);
+    n.connect(f);
+    let last = f;
+    if (P.hp) { const h = mkFilter('highpass', P.hp); f.connect(h); last = h; }
+    last.connect(g).connect(out);
+    return { srcs: [n], dur: (P.a || 0) + P.decay };
+  },
+
+  /** トーン：倍音（partials: [比率, レベル, 減衰倍率]）＋ピッチベンド＋アタックノイズ */
+  tone(P, p, t, out) {
+    const srcs = [], g = mkGain(1);
+    let dest = g;
+    if (P.lp) { const l = mkFilter('lowpass', P.lp, P.lq || 0.7); l.connect(dest); dest = l; }
+    if (P.bp) { const b = mkFilter('bandpass', P.bp, P.bq || 2); b.connect(dest); dest = b; }
+    g.connect(out);
+    let maxD = P.decay;
+    (P.partials || [[1, 1, 1]]).forEach(([r, l, dm = 1]) => {
+      const f = P.f * p * r, bend = P.bend || 1;
+      const o = mkOsc(P.type || 'sine', f * bend, t);
+      if (bend !== 1) o.frequency.exponentialRampToValueAtTime(clampF(f), t + (P.pd || 0.03));
+      const og = mkGain(0), d = P.decay * dm;
+      maxD = Math.max(maxD, d);
+      env(og.gain, t, l, P.a || 0.001, d);
+      o.connect(og).connect(dest); srcs.push(o);
+    });
+    if (P.noise) {
+      const n = mkNoise(), f = mkFilter('bandpass', P.nf || 2000, P.nq || 1), ng = mkGain(0);
+      env(ng.gain, t, P.noise, 0.001, P.nd || 0.03);
+      n.connect(f).connect(ng).connect(g); srcs.push(n);
+    }
+    return { srcs, dur: (P.a || 0) + Math.max(maxD, P.nd || 0) };
+  },
+
+  /** FM：キャリア + モジュレータ（任意で2段カスケード）。index は変調指数 */
+  fm(P, p, t, out) {
+    const fc = P.f * p, fmF = fc * P.ratio, bend = P.bend || 1, srcs = [];
+    const car = mkOsc(P.wave || 'sine', fc * bend, t), mod = mkOsc('sine', fmF * bend, t), mg = mkGain(0);
+    if (bend !== 1) {
+      car.frequency.exponentialRampToValueAtTime(clampF(fc), t + P.pd);
+      mod.frequency.exponentialRampToValueAtTime(clampF(fmF), t + P.pd);
+    }
+    const peak = P.index * fmF;
+    mg.gain.setValueAtTime(peak, t);
+    mg.gain.exponentialRampToValueAtTime(Math.max(peak * 0.001, 0.01), t + P.mdecay);
+    mod.connect(mg).connect(car.frequency);
+    srcs.push(car, mod);
+    if (P.ratio2) { // モジュレータをさらに変調（メタリック用）
+      const f2 = fc * P.ratio2, m2 = mkOsc('sine', f2, t), g2 = mkGain(0), pk = P.index2 * f2;
+      g2.gain.setValueAtTime(pk, t);
+      g2.gain.exponentialRampToValueAtTime(Math.max(pk * 0.001, 0.01), t + (P.mdecay2 || P.mdecay));
+      m2.connect(g2).connect(mod.frequency); srcs.push(m2);
+    }
+    const g = mkGain(0); env(g.gain, t, 1, P.a || 0.0015, P.decay);
+    if (P.hp) { const h = mkFilter('highpass', P.hp); car.connect(h).connect(g); } else car.connect(g);
+    g.connect(out);
+    if (P.noise) {
+      const n = mkNoise(), h = mkFilter('highpass', P.nhp || 2000), ng = mkGain(0);
+      env(ng.gain, t, P.noise, 0.001, P.nd || 0.1);
+      n.connect(h).connect(ng).connect(out); srcs.push(n);
+    }
+    return { srcs, dur: (P.a || 0) + Math.max(P.decay, P.nd || 0) };
+  },
+};
+
+/* =====================================================================
+ * 5. 発音
+ *    毎回新しいノードを生成（重ね打ち・ポリフォニー対応）。スケジュール遅延なし
+ * ===================================================================== */
+let currentKit = 'A';
+const userSamples = new Map(); // pad index → { buffer, name, norm }
+let suspendWarned = 0;
+
+function playPad(i, vel) {
+  if (!actx) return;
+  if (actx.state !== 'running') {
+    unlockAudio();
+    if (Date.now() - suspendWarned > 5000) { suspendWarned = Date.now(); toast('音が出ない場合は画面を一度クリックしてオーディオを有効化してください。', 'warn'); }
+  }
+  const t = actx.currentTime;
+  const amp = Math.pow(Math.max(1, vel) / 127, 1.4);
+  const u = userSamples.get(i);
+
+  if (u) { // ユーザー音源
+    const s = actx.createBufferSource(); s.buffer = u.buffer;
+    const g = mkGain(amp * u.norm);
+    s.connect(g).connect(bus);
+    s.onended = () => {
+      s.disconnect();
+      g.disconnect();
+    };
+    s.start(t);
+    return;
+  }
+
+  const pad = PADS[i], info = ROLE_INFO[pad.role];
+  const P = KITS[currentKit].roles[pad.role];
+  if (!P) return;
+  if (info.chokes) chokeGroup(info.chokes, t);
+
+  const out = mkGain(amp * (P.lvl ?? 1));
+  out.connect(bus);
+  const { srcs, dur } = ENGINES[P.e](P, Math.pow(2, pad.semi / 12), t, out);
+  const end = t + dur + 0.05;
+  let remaining = srcs.length;
+  for (const s of srcs) {
+    s.onended = () => {
+      s.disconnect();
+      if (--remaining === 0) {
+        out.disconnect();
+        if (info.chokeGroup) chokeSets.get(info.chokeGroup)?.delete(out);
+      }
+    };
+    if (s instanceof AudioBufferSourceNode) s.start(t, Math.random() * 1.5); else s.start(t);
+    s.stop(end);
+  }
+  if (info.chokeGroup) {
+    if (!chokeSets.has(info.chokeGroup)) chokeSets.set(info.chokeGroup, new Set());
+    chokeSets.get(info.chokeGroup).add(out);
+  }
+}
+
+/** オープンハットをクローズ/ペダルハットで止める */
+function chokeGroup(group, t) {
+  const set = chokeSets.get(group);
+  if (!set) return;
+  for (const g of set) {
+    g.gain.cancelScheduledValues(t);
+    g.gain.setValueAtTime(g.gain.value, t);
+    g.gain.setTargetAtTime(0, t, 0.012);
+  }
+  set.clear();
+}
+
+/* =====================================================================
+ * 6. パッド押下/離鍵（画面・MIDI・キーボード共通）と LED/画面の点灯
+ * ===================================================================== */
+const padEls = [];
+const held = new Array(64).fill(0);
+const hitVelocity = new Array(64).fill(0);
+const hitAt = new Array(64).fill(0);
+const releaseTimers = new Array(64).fill(null);
+let selectedPad = 0;
+
+function padColorIdx(i) {
+  if (userSamples.has(i)) return USER_COLOR;
+  return KITS[currentKit].colors[ROLE_INFO[PADS[i].role].group];
+}
+function idleLed(i) { return settings.guide ? dimIdx(padColorIdx(i)) : 0; }
+
+function padDown(i, vel) {
+  held[i]++;
+  hitVelocity[i] = vel;
+  hitAt[i] = performance.now();
+  clearTimeout(releaseTimers[i]);
+  playPad(i, vel);
+  padEls[i].classList.add('hit');
+  refreshPadLED(i);
+  if (selectedPad !== i) selectPad(i);
+}
+
+function padUp(i) {
+  if (held[i] > 0) held[i]--;
+  if (held[i] > 0) return;
+  const wait = Math.max(0, AFTERGLOW_MS - (performance.now() - hitAt[i]));
+  clearTimeout(releaseTimers[i]);
+  releaseTimers[i] = setTimeout(() => {
+    if (held[i] > 0) return;
+    padEls[i].classList.remove('hit');
+    hitVelocity[i] = 0;
+    refreshPadLED(i);
+  }, wait);
+}
+
+function releaseAll() {
+  for (let i = 0; i < 64; i++) { if (held[i] > 0) { held[i] = 1; padUp(i); } }
+  pointerPads.clear(); keysDown.clear(); midiHeld.clear();
+}
+
+/* =====================================================================
+ * 7. Web MIDI：Launchpad 自動検出・接続
+ * ===================================================================== */
+let midi = null, midiIn = null, midiOut = null, sysexOK = false;
+let autoIn = true, autoOut = true;
+let midiStarting = false, ledInitTimer;
+const midiHeld = new Set();
+const ledState = new Array(128).fill(-1);
+
+async function initMIDI() {
+  if (midi || midiStarting) return;
+  if (!navigator.requestMIDIAccess) {
+    setMidiStatus('err', 'このブラウザは Web MIDI 非対応（Chrome 推奨）');
+    return;
+  }
+  midiStarting = true;
+  try {
+    midi = await navigator.requestMIDIAccess({ sysex: true });
+    sysexOK = true;
+  } catch (e) {
+    console.warn('SysEx 付き MIDI アクセスが拒否されました。SysEx なしで再試行します。', e);
+    try {
+      midi = await navigator.requestMIDIAccess();
+      sysexOK = false;
+      toast('SysEx が許可されていないため、Launchpad のモード自動切替はできません。本体側で Programmer モードにしてください。', 'warn');
+    } catch (e2) {
+      console.error(e2);
+      setMidiStatus('err', 'MIDI へのアクセスが拒否されました（画面グリッドでは演奏できます）');
+      return;
+    }
+  } finally {
+    midiStarting = false;
+  }
+  let deb = null;
+  midi.onstatechange = () => { clearTimeout(deb); deb = setTimeout(refreshPorts, 150); };
+  refreshPorts();
+}
+
+const portText = (p) => `${p.name || ''} ${p.manufacturer || ''}`.toLowerCase();
+const isLaunchpad = (p) => /launchpad|\b(?:lpx|lpmini|lppro)\b/.test(p.name?.toLowerCase() || '');
+function scorePort(p) {
+  const s = portText(p);
+  if (!isLaunchpad(p)) return 0;
+  let sc = 10;
+  if (/daw/.test(s)) sc -= 3;   // X / Mini MK3 / Pro MK3 の DAW ポートは避ける
+  if (/din/.test(s)) sc -= 2;
+  if (/midi/.test(s)) sc += 2;
+  return sc;
+}
+function bestPort(list, peer) {
+  let best = null, bs = 0;
+  for (const p of list) {
+    const score = scorePort(p);
+    if (!score) continue;
+    const rank = score + (peer && portText(p) === portText(peer) ? 20 : 0);
+    if (rank > bs) { bs = rank; best = p; }
+  }
+  return best;
+}
+const connected = (map) => [...map.values()].filter((p) => p.state === 'connected');
+
+function refreshPorts() {
+  if (!midi) return;
+  const ins = connected(midi.inputs), outs = connected(midi.outputs);
+  // 切断検知
+  if (midiIn && !ins.some((p) => p.id === midiIn.id)) { toast(`入力デバイスが切断されました：${midiIn.name}`, 'warn'); connectInput(''); autoIn = true; }
+  if (midiOut && !outs.some((p) => p.id === midiOut.id)) { toast(`出力デバイスが切断されました：${midiOut.name}`, 'warn'); connectOutput(''); autoOut = true; }
+  // 自動選択
+  if (!midiIn && autoIn) { const b = bestPort(ins, midiOut); if (b) { connectInput(b.id); toast(`入力を自動接続：${b.name}`, 'ok'); } }
+  if (!midiOut && autoOut) { const b = bestPort(outs, midiIn); if (b) connectOutput(b.id); }
+  fillSelect($('#inSel'), ins, midiIn?.id);
+  fillSelect($('#outSel'), outs, midiOut?.id);
+  updateMidiStatus();
+}
+
+function fillSelect(sel, ports, curId) {
+  sel.innerHTML = '';
+  sel.append(new Option('（なし）', ''));
+  for (const p of ports) sel.append(new Option(p.name + (isLaunchpad(p) ? ' ★' : ''), p.id));
+  sel.value = curId || '';
+}
+
+function connectInput(id) {
+  if (midiIn) midiIn.onmidimessage = null;
+  // MIDI で押されたままのパッドを解放
+  for (const n of midiHeld) { const i = noteToPad(n & 0x7F); if (i >= 0) padUp(i); }
+  midiHeld.clear();
+  midiIn = id ? midi.inputs.get(id) || null : null;
+  if (midiIn) midiIn.onmidimessage = onMIDIMessage;
+  updateMidiStatus();
+}
+
+function connectOutput(id) {
+  clearTimeout(ledInitTimer);
+  if (midiOut?.state === 'connected' && midiOut.id !== id) { clearLEDs(); exitProgrammer(); }
+  midiOut = id ? midi.outputs.get(id) || null : null;
+  ledState.fill(-1);
+  if (midiOut) {
+    enterProgrammer();
+    // モード切替後に少し待ってから LED を初期化
+    ledInitTimer = setTimeout(refreshAllLEDs, 120);
+  }
+  updateMidiStatus();
+}
+
+/** 機種ごとのプログラマーモード（11〜88 配置）切替 SysEx */
+function modeSysex(port, on) {
+  if (!port) return null;
+  const s = portText(port);
+  const H = [0xF0, 0x00, 0x20, 0x29, 0x02];
+  if (/mini ?mk3|minimk3/.test(s)) return [...H, 0x0D, 0x0E, on ? 1 : 0, 0xF7];
+  if (/pro ?mk3|promk3/.test(s)) return [...H, 0x0E, 0x0E, on ? 1 : 0, 0xF7];
+  if (/launchpad x|lpx/.test(s)) return [...H, 0x0C, 0x0E, on ? 1 : 0, 0xF7];
+  if (/mk2/.test(s)) return on ? [...H, 0x18, 0x22, 0x00, 0xF7] : null;   // MK2：Session レイアウト
+  if (/launchpad pro/.test(s)) return on ? [...H, 0x10, 0x2C, 0x03, 0xF7] : null; // 初代 Pro：Programmer
+  return null;
+}
+function enterProgrammer(manual = false) {
+  const msg = modeSysex(midiOut, true);
+  if (!midiOut) { if (manual) toast('出力デバイスが選択されていません。', 'warn'); return; }
+  if (!sysexOK) { if (manual) toast('SysEx が許可されていないため送信できません。', 'warn'); return; }
+  if (!msg) { if (manual) toast('この機種のモード切替コマンドは未対応です（多くの場合そのままで動作します）。', 'warn'); return; }
+  try { midiOut.send(msg); if (manual) toast('プログラマーモード切替を送信しました。', 'ok'); }
+  catch (e) { console.error(e); toast('SysEx の送信に失敗しました。', 'err'); }
+}
+function exitProgrammer() {
+  const msg = modeSysex(midiOut, false);
+  if (midiOut && sysexOK && msg) { try { midiOut.send(msg); } catch (e) { console.warn(e); } }
+}
+
+function onMIDIMessage(e) {
+  const [st, d1, d2] = e.data;
+  const type = st & 0xF0;
+  const key = ((st & 0x0F) << 7) | d1;
+  if (type === 0x90 && d2 > 0) {
+    const i = noteToPad(d1);
+    if (i < 0) return; // 右列（19,29…）などグリッド外は無視
+    if (midiHeld.has(key)) { held[i] = Math.max(0, held[i] - 1); } // ノートオフ欠落時の二重カウント防止
+    midiHeld.add(key);
+    padDown(i, d2);
+  } else if (type === 0x80 || (type === 0x90 && d2 === 0)) {
+    const i = noteToPad(d1);
+    if (i < 0 || !midiHeld.has(key)) return;
+    midiHeld.delete(key);
+    padUp(i);
+  }
+  // CC（上段丸ボタン等）・アフタータッチは v1 では未使用
+}
+
+/** LED 点灯：同じノート番号にノートオン（ベロシティ = カラーコード）。グリッド内のみ送信 */
+function ledSend(note, color, force = false) {
+  if (!midiOut || noteToPad(note) < 0) return;
+  if (!force && ledState[note] === color) return;
+  try {
+    midiOut.send([0x90, note, color]);
+    ledState[note] = color;
+  } catch (e) {
+    ledState[note] = -1;
+    console.warn('LED 送信失敗', e);
+  }
+}
+function refreshPadLED(i, force = false) {
+  const color = hitVelocity[i] ? hotIdx(padColorIdx(i), hitVelocity[i]) : idleLed(i);
+  ledSend(padNote(i), color, force);
+}
+function refreshAllLEDs() {
+  for (let i = 0; i < 64; i++) refreshPadLED(i, true);
+}
+function clearLEDs() {
+  for (let i = 0; i < 64; i++) ledSend(padNote(i), 0, true);
+}
+
+function setMidiStatus(kind, text) { $('#midiDot').className = 'dot ' + kind; $('#midiStatus').textContent = text; }
+function updateMidiStatus() {
+  if (!midi) return;
+  if (midiIn && midiOut) {
+    setMidiStatus('ok', `接続中：入力 ${midiIn.name} / 出力 ${midiOut.name}`);
+  }
+  else if (midiIn || midiOut) setMidiStatus('warn', `一部接続：${(midiIn || midiOut).name}（${midiIn ? '入力のみ' : '出力のみ'}）`);
+  else setMidiStatus('', '未接続（画面グリッドで演奏できます）');
+}
+
+/* =====================================================================
+ * 8. IndexedDB：ユーザー音源の保存・復元（キットに依らず全体で保持）
+ * ===================================================================== */
+const DB_NAME = 'launchpad-fingerdrum', STORE = 'pads';
+let dbPromise = null;
+let sampleQueue = Promise.resolve();
+
+// 復元・割当・リセットは操作順に適用し、再生中の音声処理は待たせない。
+function enqueueSampleOperation(operation) {
+  sampleQueue = sampleQueue.then(operation).catch((e) => {
+    console.error(e);
+    toast('ユーザー音源の処理に失敗しました。', 'err');
+  });
+}
+
+function openDB() {
+  if (!dbPromise) {
+    dbPromise = new Promise((res, rej) => {
+      const r = indexedDB.open(DB_NAME, 1);
+      r.onupgradeneeded = () => r.result.createObjectStore(STORE, { keyPath: 'pad' });
+      let blocked = false;
+      r.onblocked = () => {
+        blocked = true;
+        rej(new Error('IndexedDB の接続がブロックされています。'));
+      };
+      r.onsuccess = () => {
+        const db = r.result;
+        if (blocked) { db.close(); return; }
+        db.onversionchange = () => { db.close(); dbPromise = null; };
+        res(db);
+      };
+      r.onerror = () => rej(r.error);
+    }).catch((e) => {
+      dbPromise = null;
+      throw e;
+    });
+  }
+  return dbPromise;
+}
+async function dbDo(mode, fn) {
+  const db = await openDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(STORE, mode);
+    const req = fn(tx.objectStore(STORE));
+    tx.oncomplete = () => res(req ? req.result : undefined);
+    tx.onabort = () => rej(req?.error || tx.error || new Error('IndexedDB の処理が中断されました。'));
+  });
+}
+
+async function decodeToEntry(blob, name) {
+  const ab = await blob.arrayBuffer();
+  const buffer = await actx.decodeAudioData(ab);
+  // ピークノーマライズ（小さすぎる素材も適度な音量に）
+  let peak = 0;
+  for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
+    const d = buffer.getChannelData(ch);
+    for (let k = 0; k < d.length; k++) { const v = Math.abs(d[k]); if (v > peak) peak = v; }
+  }
+  const norm = peak > 0 ? Math.min(0.9 / peak, 8) : 1;
+  return { buffer, name, norm };
+}
+
+async function restoreSamples() {
+  if (!actx) return;
+  try {
+    const rows = await dbDo('readonly', (s) => s.getAll());
+    let ok = 0;
+    for (const row of rows || []) {
+      if (!Number.isInteger(row.pad) || row.pad < 0 || row.pad >= PADS.length) continue;
+      try { userSamples.set(row.pad, await decodeToEntry(row.blob, row.name)); ok++; }
+      catch (e) { console.warn('復元に失敗', row.name, e); toast(`「${row.name}」を復元できませんでした。`, 'warn'); }
+    }
+    if (ok) toast(`保存済みのユーザー音源 ${ok} 件を復元しました。`, 'ok');
+    renderGrid(); refreshAllLEDs();
+  } catch (e) {
+    console.error(e);
+    toast('保存データ（IndexedDB）を読み込めませんでした。', 'err');
+  }
+}
+
+const AUDIO_EXT = /\.(wav|wave|mp3|ogg|oga|m4a|aac|flac|aif|aiff|opus|webm|caf)$/i;
+const isAudioFile = (f) => (f.type && f.type.startsWith('audio/')) || AUDIO_EXT.test(f.name);
+
+async function assignFile(i, file) {
+  if (!actx) return;
+  if (!isAudioFile(file)) { toast(`「${file.name}」は音声ファイルではないようです。`, 'warn'); return false; }
+  if (file.size > 50 * 1024 * 1024) { toast(`「${file.name}」は大きすぎます（50MB まで）。`, 'warn'); return false; }
+  try {
+    const blob = new Blob([file], { type: file.type });
+    const entry = await decodeToEntry(blob, file.name);
+    try { await dbDo('readwrite', (s) => s.put({ pad: i, name: file.name, type: file.type, blob, added: Date.now() })); }
+    catch (e) { console.error(e); toast('IndexedDB への保存に失敗しました（今回のセッションのみ有効）。', 'warn'); }
+    userSamples.set(i, entry);
+    updatePad(i); refreshPadLED(i);
+    if (selectedPad === i) renderInfo();
+    return true;
+  } catch (e) {
+    console.error(e);
+    toast(`「${file.name}」をデコードできませんでした。形式を確認してください。`, 'err');
+    return false;
+  }
+}
+
+function assignFiles(startPad, files) {
+  const list = [...files].filter(isAudioFile).slice(0, 64 - startPad);
+  if (!list.length) { toast('音声ファイルが見つかりませんでした。', 'warn'); return; }
+  enqueueSampleOperation(() => applyAssignments(startPad, list));
+}
+
+async function applyAssignments(startPad, list) {
+  let ok = 0, first = -1;
+  for (let k = 0; k < list.length; k++) {
+    if (await assignFile(startPad + k, list[k])) {
+      if (first < 0) first = k;
+      ok++;
+    }
+  }
+  if (ok) {
+    const pad = startPad + first;
+    toast(ok === 1 ? `パッド ${padNote(pad)} に「${list[first].name}」を割り当てました。` : `${ok} 個のファイルを割り当てました。`, 'ok');
+    selectPad(pad);
+  }
+}
+
+async function resetPad(i) {
+  try { await dbDo('readwrite', (s) => s.delete(i)); }
+  catch (e) {
+    console.error(e);
+    toast('保存済みの割り当てを削除できませんでした。画面上の割り当てのみリセットします。', 'warn');
+  }
+  userSamples.delete(i);
+  updatePad(i); refreshPadLED(i); renderInfo();
+}
+
+async function resetAll() {
+  try { await dbDo('readwrite', (s) => s.clear()); }
+  catch (e) {
+    console.error(e);
+    toast('保存済みの割り当てを削除できませんでした。画面上の割り当てのみリセットします。', 'warn');
+  }
+  userSamples.clear();
+  renderGrid(); refreshAllLEDs();
+}
+
+/* =====================================================================
+ * 9. 画面 UI
+ * ===================================================================== */
+const $ = (q) => document.querySelector(q);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const settings = { kit: 'A', vol: 80, guide: false };
+let assignMode = false;
+
+function loadSettings() {
+  try { Object.assign(settings, JSON.parse(localStorage.getItem('lpfd-settings') || '{}')); } catch { /* 無視 */ }
+  if (!KITS[settings.kit]) settings.kit = 'A';
+}
+function saveSettings() { try { localStorage.setItem('lpfd-settings', JSON.stringify(settings)); } catch { /* 無視 */ } }
+
+function padLabel(i) {
+  const u = userSamples.get(i);
+  if (u) return u.name.replace(/\.[^.]+$/, '');
+  const role = PADS[i].role;
+  return KITS[currentKit].labels?.[role] || ROLE_INFO[role].label;
+}
+function screenRgb(idx) { return hexRgb(PALETTE[idx] || '#ffffff'); }
+
+function buildGrid() {
+  const grid = $('#grid');
+  // 画面は上段（row 7）から描画
+  for (let r = 7; r >= 0; r--) {
+    for (let c = 0; c < 8; c++) {
+      const i = r * 8 + c;
+      const el = document.createElement('div');
+      el.className = 'pad';
+      el.dataset.pad = i;
+      el.innerHTML = `<span class="lbl"></span><span class="sub"></span><span class="note">${padNote(i)}</span><span class="key">${PAD_KEY_LABEL[i]}</span>`;
+      padEls[i] = el;
+      grid.append(el);
+    }
+  }
+}
+
+function updatePad(i) {
+  const el = padEls[i], u = userSamples.has(i), semi = PADS[i].semi;
+  el.style.setProperty('--c', screenRgb(padColorIdx(i)));
+  el.classList.toggle('user', u);
+  el.querySelector('.lbl').textContent = padLabel(i);
+  el.querySelector('.sub').textContent = u ? 'USER' : (semi ? (semi > 0 ? '+' : '') + semi : '');
+  el.title = `ノート ${padNote(i)}：${padLabel(i)}${u ? '（ユーザー音源）' : ''}`;
+}
+function renderGrid() { for (let i = 0; i < 64; i++) updatePad(i); renderInfo(); }
+
+function selectPad(i) {
+  padEls[selectedPad]?.classList.remove('selected');
+  selectedPad = i;
+  padEls[i].classList.add('selected');
+  renderInfo();
+}
+
+function renderInfo() {
+  const i = selectedPad, pad = PADS[i], u = userSamples.get(i), kit = KITS[currentKit];
+  const col = padColorIdx(i);
+  const sound = u
+    ? `ユーザー音源：${esc(u.name)}（${u.buffer.duration.toFixed(2)} 秒）`
+    : `${esc(padLabel(i))}${pad.semi ? `（${pad.semi > 0 ? '+' : ''}${pad.semi} 半音）` : ''} ／ キット${kit.id}「${esc(kit.name)}」`;
+  $('#padInfo').innerHTML = `
+    <dt>MIDI ノート</dt><dd>${pad.note}</dd>
+    <dt>位置</dt><dd>下から ${Math.floor(i / 8) + 1} 段目・左から ${(i % 8) + 1} 列目</dd>
+    <dt>音色</dt><dd>${sound}</dd>
+    <dt>役割</dt><dd>${u ? '—（ユーザー音源）' : pad.role}</dd>
+    <dt>LED カラー</dt><dd><span class="swatch" style="background:${PALETTE[col]}"></span>ベロシティ ${col}</dd>
+    <dt>キーボード</dt><dd>${PAD_KEY_LABEL[i] ? `<kbd>${esc(PAD_KEY_LABEL[i])}</kbd>` : '—'}</dd>`;
+}
+
+function setKit(id) {
+  if (!KITS[id]) return;
+  currentKit = id; settings.kit = id; saveSettings();
+  const kit = KITS[id];
+  document.querySelectorAll('.kit-btn').forEach((b) => b.classList.toggle('active', b.dataset.kit === id));
+  $('#kitStatus').textContent = `${kit.id} ${kit.name}`;
+  $('#kitTag').textContent = `KIT ${kit.id} · ${kit.name}`;
+  if (revSend) revSend.gain.setTargetAtTime(kit.reverb, actx.currentTime, 0.05);
+  renderGrid();
+  refreshAllLEDs();
+}
+
+function buildKitButtons() {
+  const box = $('#kitButtons');
+  for (const kit of Object.values(KITS)) {
+    const b = document.createElement('button');
+    b.className = 'kit-btn'; b.dataset.kit = kit.id;
+    b.innerHTML = `<span class="k">${kit.id}</span><span><b>${esc(kit.name)}</b><small>${esc(kit.desc)}</small></span>`;
+    b.addEventListener('click', () => { unlockAudio(); setKit(kit.id); });
+    box.append(b);
+  }
+}
+
+function setVolume(v) {
+  settings.vol = v; saveSettings();
+  $('#vol').value = v; $('#volVal').textContent = `${v}%`;
+  if (master) master.gain.setTargetAtTime(Math.pow(v / 100, 2) * 1.1, actx.currentTime, 0.015);
+}
+
+function setAssignMode(on) {
+  assignMode = on;
+  const b = $('#btnAssign');
+  b.classList.toggle('on', on);
+  b.textContent = on ? '割当モード：ON（パッドをクリックしてファイル選択）' : '割当モード：OFF';
+  $('#grid').classList.toggle('assign', on);
+}
+
+let pickTarget = 0;
+function openPicker(i) { pickTarget = i; const fi = $('#fileInput'); fi.value = ''; fi.click(); }
+
+let toastCount = 0;
+function toast(msg, kind = '') {
+  const box = $('#toasts');
+  if (!box) { console.log(msg); return; }
+  const el = document.createElement('div');
+  el.className = 'toast ' + kind; el.textContent = msg;
+  box.append(el);
+  if (++toastCount > 50) toastCount = 0;
+  while (box.children.length > 5) box.firstChild.remove();
+  setTimeout(() => el.remove(), kind === 'err' ? 7000 : 4000);
+}
+
+/* ---- イベント ---- */
+const pointerPads = new Map(); // pointerId → pad
+const keysDown = new Map();    // code → pad
+
+function bindEvents() {
+  const grid = $('#grid');
+
+  // 画面パッド：マルチタッチ対応（pointerId ごとに管理）
+  grid.addEventListener('pointerdown', (e) => {
+    const el = e.target.closest('.pad');
+    if (!el) return;
+    e.preventDefault();
+    const i = +el.dataset.pad;
+    if (assignMode) { selectPad(i); return; } // 割当モードは click でファイル選択を開く
+    const vel = e.shiftKey ? 127 : e.altKey ? 60 : 105;
+    if (pointerPads.has(e.pointerId)) padUp(pointerPads.get(e.pointerId));
+    el.setPointerCapture(e.pointerId);
+    pointerPads.set(e.pointerId, i);
+    padDown(i, vel);
+  });
+  const ptrEnd = (e) => {
+    if (!pointerPads.has(e.pointerId)) return;
+    const i = pointerPads.get(e.pointerId);
+    pointerPads.delete(e.pointerId);
+    padUp(i);
+  };
+  window.addEventListener('pointerup', ptrEnd);
+  window.addEventListener('pointercancel', ptrEnd);
+  grid.addEventListener('lostpointercapture', ptrEnd);
+  grid.addEventListener('click', (e) => {
+    const el = e.target.closest('.pad');
+    if (el && assignMode) openPicker(+el.dataset.pad);
+  });
+  grid.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  // ドラッグ＆ドロップ
+  let dragEl = null;
+  const setDrag = (el) => { if (dragEl === el) return; dragEl?.classList.remove('dragover'); dragEl = el; el?.classList.add('dragover'); };
+  grid.addEventListener('dragover', (e) => {
+    const el = e.target.closest('.pad');
+    if (!el) return;
+    e.preventDefault(); e.dataTransfer.dropEffect = 'copy';
+    setDrag(el);
+  });
+  grid.addEventListener('dragleave', (e) => { if (!grid.contains(e.relatedTarget)) setDrag(null); });
+  grid.addEventListener('drop', (e) => {
+    e.preventDefault();
+    const el = e.target.closest('.pad');
+    setDrag(null);
+    if (!el || !e.dataTransfer.files.length) return;
+    unlockAudio();
+    assignFiles(+el.dataset.pad, e.dataTransfer.files);
+  });
+  // パッド外へのドロップでブラウザがファイルを開かないように
+  window.addEventListener('dragover', (e) => e.preventDefault());
+  window.addEventListener('drop', (e) => { e.preventDefault(); setDrag(null); });
+
+  $('#fileInput').addEventListener('change', (e) => { if (e.target.files.length) assignFiles(pickTarget, e.target.files); });
+
+  // キーボード演奏
+  window.addEventListener('keydown', (e) => {
+    if (e.target.closest && e.target.closest('input, select, textarea')) return;
+    if (e.key === 'Escape') { setAssignMode(false); return; }
+    if (e.metaKey || e.ctrlKey) return;
+    const i = KEYMAP.get(e.code);
+    if (i === undefined) return;
+    e.preventDefault();
+    if (e.repeat || keysDown.has(e.code)) return;
+    keysDown.set(e.code, i);
+    padDown(i, e.shiftKey ? 127 : e.altKey ? 60 : 105);
+  });
+  window.addEventListener('keyup', (e) => {
+    if (!keysDown.has(e.code)) return;
+    const i = keysDown.get(e.code); keysDown.delete(e.code); padUp(i);
+  });
+  window.addEventListener('blur', () => {
+    for (const i of keysDown.values()) padUp(i);
+    keysDown.clear();
+    for (const i of pointerPads.values()) padUp(i);
+    pointerPads.clear();
+  });
+
+  // コントロール
+  $('#vol').addEventListener('input', (e) => setVolume(+e.target.value));
+  $('#inSel').addEventListener('change', (e) => { autoIn = false; connectInput(e.target.value); });
+  $('#outSel').addEventListener('change', (e) => { autoOut = false; connectOutput(e.target.value); });
+  $('#btnRescan').addEventListener('click', () => {
+    if (!midi) { initMIDI(); return; }
+    if (!midiIn) autoIn = true;
+    if (!midiOut) autoOut = true;
+    refreshPorts();
+    toast('MIDI デバイスを再スキャンしました。');
+  });
+  $('#btnProg').addEventListener('click', () => {
+    enterProgrammer(true);
+    if (!midiOut) return;
+    clearTimeout(ledInitTimer);
+    ledInitTimer = setTimeout(refreshAllLEDs, 120);
+  });
+  $('#btnLedOff').addEventListener('click', () => {
+    if (!midiOut) { toast('出力デバイスが選択されていません。', 'warn'); return; }
+    clearTimeout(ledInitTimer);
+    clearLEDs();
+  });
+  $('#chkGuide').addEventListener('change', (e) => { settings.guide = e.target.checked; saveSettings(); refreshAllLEDs(); });
+  $('#btnAssign').addEventListener('click', () => setAssignMode(!assignMode));
+  $('#btnPick').addEventListener('click', () => { unlockAudio(); openPicker(selectedPad); });
+  $('#btnResetPad').addEventListener('click', () => {
+    const i = selectedPad;
+    enqueueSampleOperation(() => resetPad(i));
+  });
+  $('#btnResetAll').addEventListener('click', () => {
+    if (confirm('保存済みのユーザー音源をすべて削除し、内蔵音に戻しますか？')) {
+      enqueueSampleOperation(resetAll);
+    }
+  });
+  $('#btnStart').addEventListener('click', () => { unlockAudio(); $('#overlay').classList.add('hidden'); });
+  $('#overlay').addEventListener('click', (e) => { if (e.target.id === 'overlay') { unlockAudio(); $('#overlay').classList.add('hidden'); } });
+
+  // ページ離脱時：LED を消し、Launchpad を通常モードへ戻す
+  window.addEventListener('pagehide', () => { clearTimeout(ledInitTimer); clearLEDs(); exitProgrammer(); });
+
+  // エラーは穏当に通知
+  window.addEventListener('error', (e) => { console.error(e.error || e.message); toast(`エラーが発生しました：${e.message}`, 'err'); });
+  window.addEventListener('unhandledrejection', (e) => { console.error(e.reason); toast(`エラーが発生しました：${e.reason?.message || e.reason}`, 'err'); });
+}
+
+/* =====================================================================
+ * 10. 起動
+ * ===================================================================== */
+function main() {
+  loadSettings();
+  initAudio();
+  buildKitButtons();
+  buildGrid();
+  bindEvents();
+  $('#chkGuide').checked = !!settings.guide;
+  setVolume(settings.vol);
+  setKit(settings.kit);
+  selectPad(0);
+  enqueueSampleOperation(restoreSamples);
+  initMIDI();
+}
+main();
+</script>
+</body>
+</html>
